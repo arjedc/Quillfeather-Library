@@ -1,0 +1,9 @@
+node_modules/
+data/
+shots/
+.vercel/
+.env*
+# made by `npm run build`
+public/app.js
+public/painter.js
+public/probe.js

@@ -1,0 +1,23 @@
+{
+  "name": "midnight-stacks",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A walk-around public library with real books and proximity voice chat",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "start": "node tools/build.mjs && node server.js",
+    "test": "node tools/test.js",
+    "stock": "node tools/stock.mjs"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}
