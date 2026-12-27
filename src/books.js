@@ -83,23 +83,20 @@ export class Stacks {
     return this.rows.get(f.id);
   }
 
+  // painted straight into bytes: thousands of little rectangles are far quicker that way than on a canvas
   picture(f) {
-    const W = small ? 512 : 1024, H = small ? 256 : 512, c = document.createElement('canvas'); c.width = W; c.height = H;
-    const g = c.getContext('2d'), sx = W / f.len, sy = H / (f.rows * f.rowH), col = new THREE.Color();
-    g.fillStyle = '#080503'; g.fillRect(0, 0, W, H);
+    const W = small ? 512 : 1024, H = small ? 256 : 512, sx = W / f.len, sy = H / (f.rows * f.rowH), px = new Uint32Array(W * H).fill(0xff030508), col = new THREE.Color(), dark = (c, k) => 0xff000000 | (((c >> 16 & 255) * k) << 16) | (((c >> 8 & 255) * k) << 8) | ((c & 255) * k), gilt = (c) => 0xff000000 | (((c >> 16 & 255) * 0.25 + 52) << 16) | (((c >> 8 & 255) * 0.25 + 111) << 8) | ((c & 255) * 0.25 + 147);
+    const bar = (x0, x1, y0, y1, c) => { for (let y = Math.max(0, y0); y < y1; y++) px.fill(c, y * W + x0, y * W + x1); };
     this.lay(f).forEach((row, r) => {
-      const y0 = H - r * f.rowH * sy;
+      const y0 = Math.round(r * f.rowH * sy), lip = Math.round((r + 1) * f.rowH * sy - f.rowH * sy * 0.16);
       for (const b of row) {
-        const x = (b.x - b.w / 2 + f.len / 2) * sx, w = b.w * sx, h = b.h * sy;
-        col.copy(LEATHER[tone(f, b)]).multiplyScalar(b.shade * 0.82);
-        const s = '#' + col.getHexString();
-        g.fillStyle = s; g.fillRect(x, y0 - h, w, h);
-        g.fillStyle = 'rgba(0,0,0,.42)'; g.fillRect(x + w - 1, y0 - h, 1, h); g.fillRect(x, y0 - h, w, h * 0.12);
-        if (b.style % 4 !== 1) { g.fillStyle = 'rgba(196,148,70,.75)'; g.fillRect(x, y0 - h * 0.955, w - 1, 1); g.fillRect(x, y0 - h * 0.05, w - 1, 1); if (b.style % 3 === 0) g.fillRect(x + w * 0.3, y0 - h * 0.14, w * 0.4, 2); }
+        const x = Math.max(0, Math.round((b.x - b.w / 2 + f.len / 2) * sx)), x1 = Math.min(W, Math.round((b.x + b.w / 2 + f.len / 2) * sx)), y1 = Math.min(H, Math.round(y0 + b.h * sy)), h = y1 - y0; if (x1 <= x) continue;
+        const hex = col.copy(LEATHER[tone(f, b)]).multiplyScalar(b.shade * 0.82).getHex(), c = 0xff000000 | ((hex & 255) << 16) | (hex & 0xff00) | (hex >> 16), low = dark(c, 0.58), top = Math.min(lip, y1 - Math.round(h * 0.12)), g = gilt(c);
+        bar(x, x1 - 1, y0, top, c); bar(x, x1, top, y1, low); bar(x1 - 1, x1, y0, y1, low); if (y1 > lip) bar(x, x1, Math.max(lip, y0), y1, dark(c, 0.4));
+        if (b.style % 4 !== 1) { const a = y0 + Math.round(h * 0.955) - 1, d = y0 + Math.round(h * 0.05); bar(x, x1 - 1, a, a + 1, dark(g, a > lip ? 0.65 : 1)); bar(x, x1 - 1, d, d + 1, g); if (b.style % 3 === 0 && x1 - x > 3) bar(x + 1, x1 - 2, y0 + Math.round(h * 0.12), y0 + Math.round(h * 0.12) + 2, g); }
       }
-      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, y0 - f.rowH * sy, W, f.rowH * sy * 0.16);
     });
-    const t = once(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = small ? 4 : 8;
+    const t = once(new THREE.DataTexture(new Uint8Array(px.buffer), W, H)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = small ? 4 : 8; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(f.len, f.rows * f.rowH - 0.03), lamplit(new THREE.MeshStandardMaterial({ map: t, roughness: 0.62 })));
     m.position.set(f.x - f.nx * 0.015, f.y + (f.rows * f.rowH) / 2 - 0.015, f.z - f.nz * 0.015); m.rotation.y = Math.atan2(f.nx, f.nz);
     m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); this.scene.add(m); this.far[f.id] = m;
@@ -112,14 +109,18 @@ export class Stacks {
     return m.set(L * c * bw, -L * s * b.h, f.nx * b.d, x, s * bw, c * b.h, 0, f.y + row * f.rowH + (b.lean ? b.w * 0.1 : 0), K * c * bw, -K * s * b.h, f.nz * b.d, z, 0, 0, 0, 1);
   }
 
-  bring(f) {
-    const rows = this.lay(f), n = this.counts[f.id], g = this.geo.clone(), bind = new Float32Array(n), col = new THREE.Color();
-    const im = new THREE.InstancedMesh(g, this.mat, n); let i = 0;
-    rows.forEach((row, r) => { for (const b of row) { im.setMatrixAt(i, this.place(f, r, b, 0, this.m)); im.setColorAt(i, col.copy(LEATHER[tone(f, b)]).multiplyScalar(b.shade)); bind[i++] = b.style; } });
-    g.setAttribute('bind', new THREE.InstancedBufferAttribute(bind, 1));
-    im.receiveShadow = true; im.matrixAutoUpdate = false; im.computeBoundingSphere(); this.scene.add(im); this.live.set(f.id, im); this.far[f.id].visible = false;
+  // a case of real books is set out a little each frame, and only shown when every one's in place
+  bring(f, ms = 2) {
+    const j = (this.laying ??= new Map()); let o = j.get(f.id);
+    if (!o) { const n = this.counts[f.id]; j.set(f.id, (o = { n, i: 0, r: 0, k: 0, at: new Float32Array(n * 16), col: new Float32Array(n * 3), bind: new Float32Array(n), c: new THREE.Color() })); }
+    const rows = this.lay(f), until = performance.now() + ms;
+    while (o.r < rows.length) { const row = rows[o.r]; for (; o.k < row.length; o.k++) { const b = row[o.k]; this.place(f, o.r, b, 0, this.m).toArray(o.at, o.i * 16); o.c.copy(LEATHER[tone(f, b)]).multiplyScalar(b.shade).toArray(o.col, o.i * 3); o.bind[o.i++] = b.style; } o.r++; o.k = 0; if (performance.now() > until) return false; }
+    const g = new THREE.InstancedBufferGeometry(); g.index = this.geo.index; Object.assign(g.attributes, this.geo.attributes); g.setAttribute('bind', new THREE.InstancedBufferAttribute(o.bind, 1));
+    const im = new THREE.InstancedMesh(g, this.mat, 0); im.instanceMatrix = new THREE.InstancedBufferAttribute(o.at, 16); im.instanceColor = new THREE.InstancedBufferAttribute(o.col, 3); im.count = o.n;
+    const H = f.rows * f.rowH; im.boundingSphere = new THREE.Sphere(new THREE.Vector3(f.x, f.y + H / 2, f.z), Math.hypot(f.len, H) / 2 + 0.3);
+    im.receiveShadow = true; im.matrixAutoUpdate = false; this.scene.add(im); this.live.set(f.id, im); this.far[f.id].visible = false; j.delete(f.id); return true;
   }
-  away(id) { const im = this.live.get(id); this.scene.remove(im); im.geometry.dispose(); im.dispose(); this.live.delete(id); this.far[id].visible = true; }
+  away(id) { const im = this.live.get(id); this.scene.remove(im); for (const k of ['bind']) im.geometry.attributes[k] && (im.geometry.attributes = { bind: im.geometry.attributes.bind }); im.geometry.index = null; im.geometry.dispose(); im.dispose(); this.live.delete(id); this.far[id].visible = true; }
 
   names(id) {
     if (!this.meta.has(id)) { this.meta.set(id, null); fetch(`/shelves/${id}.json`).then((r) => { if (!r.ok) throw 0; return r.json(); }).then((d) => this.meta.set(id, d)).catch(() => setTimeout(() => this.meta.delete(id), 3000)); }
@@ -127,29 +128,38 @@ export class Stacks {
   }
   index(f, row, col) { const s = this.lay(f); let i = col; for (let r = 0; r < row; r++) i += s[r].length; return i; }
 
-  // titles in gilt on whichever case you're reading, one shelf a frame so nothing stutters
-  letter(f) {
-    this.slots ??= Array.from({ length: small ? 1 : 2 }, () => {
-      const c = document.createElement('canvas'); c.width = small ? 2048 : 4096; c.height = small ? 1024 : 2048;
-      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = !small; if (small) t.minFilter = THREE.LinearFilter;
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), lamplit(new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
-      mesh.visible = false; mesh.renderOrder = 2; this.scene.add(mesh); return { c, t, mesh, face: -1, row: 0, used: 0 };
-    });
+  // titles in gilt on whichever case you're reading. Each shelf is a strip of its own, a few titles are written each
+  // frame, and a strip only goes to the graphics card when it's finished, so nothing ever stops to wait for it
+  strips() {
+    const W = small ? 2048 : 4096, H = small ? 96 : 176, MAX = 11;
+    return (this.slots ??= Array.from({ length: small ? 1 : 2 }, () => ({ face: -1, used: 0, rows: Array.from({ length: MAX }, () => {
+      const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = !small; if (small) t.minFilter = THREE.LinearFilter;
+      const mesh = new THREE.Mesh((this.strip ??= new THREE.PlaneGeometry(1, 1)), lamplit(new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.06, roughness: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
+      mesh.visible = false; mesh.renderOrder = 2; this.scene.add(mesh); return { c, g, t, mesh, k: 0, i: 0, done: false };
+    }) })));
+  }
+  letter(f, eye, ms = 1.6) {
+    this.strips(); const W = small ? 2048 : 4096, H = small ? 96 : 176;
     let s = this.slots.find((x) => x.face === f.id);
-    if (!s) { if (!this.names(f.id)) return; s = this.slots.reduce((a, b) => (a.used < b.used ? a : b)); s.face = f.id; s.row = 0; s.mesh.visible = false; s.c.getContext('2d').clearRect(0, 0, s.c.width, s.c.height); const H = f.rows * f.rowH; s.mesh.scale.set(f.len, H, 1); s.mesh.position.set(f.x + f.nx * 0.004, f.y + H / 2, f.z + f.nz * 0.004); s.mesh.rotation.y = Math.atan2(f.nx, f.nz); }
-    s.used = time.value;
-    if (s.row >= f.rows) return;
-    const d = this.meta.get(f.id), row = this.lay(f)[s.row], g = s.c.getContext('2d'), sx = s.c.width / f.len, sy = s.c.height / (f.rows * f.rowH); let i = this.index(f, s.row, 0);
+    if (!s) {
+      if (!this.names(f.id)) return; s = this.slots.reduce((a, b) => (a.used < b.used ? a : b)); s.face = f.id;
+      s.rows.forEach((q, r) => { q.mesh.visible = false; q.done = r >= f.rows; q.k = 0; if (q.done) return; q.i = this.index(f, r, 0); q.g.clearRect(0, 0, W, H); q.mesh.scale.set(f.len, f.rowH, 1); q.mesh.position.set(f.x + f.nx * 0.004, f.y + (r + 0.5) * f.rowH, f.z + f.nz * 0.004); q.mesh.rotation.y = Math.atan2(f.nx, f.nz); });
+      // the shelf at eye level first
+      const mid = (eye.y - f.y) / f.rowH; s.todo = s.rows.map((q, r) => r).filter((r) => r < f.rows).sort((a, b) => Math.abs(a + 0.5 - mid) - Math.abs(b + 0.5 - mid));
+    }
+    s.used = time.value; if (!s.todo.length) return;
+    const r = s.todo[0], q = s.rows[r], g = q.g, d = this.meta.get(f.id), row = this.lay(f)[r], sx = W / f.len, sy = H / f.rowH, until = performance.now() + ms;
     g.textBaseline = 'middle';
-    for (const b of row) {
-      const [, title, who] = d[i++], w = b.w * sx, h = b.h * sy; if (b.lean) continue;
+    while (q.k < row.length) {
+      const b = row[q.k++], [, title, who] = d[q.i++], w = b.w * sx, h = b.h * sy; if (b.lean) continue;
       const size = Math.min(w * 0.62, small ? 13 : 24), last = who.split(' ').pop();
-      g.save(); g.translate((b.x + f.len / 2) * sx, s.c.height - s.row * f.rowH * sy - h * 0.88); g.rotate(Math.PI / 2); g.fillStyle = b.tone === 22 || b.tone === 13 ? '#2a1a0c' : '#f0cf8a'; g.scale(sy / sx, 1);
+      g.save(); g.translate((b.x + f.len / 2) * sx, H - h * 0.88); g.rotate(Math.PI / 2); g.fillStyle = b.tone === 22 || b.tone === 13 ? '#2a1a0c' : '#f0cf8a'; g.scale(sy / sx, 1);
       const L = (h * 0.76) * (sx / sy); g.font = `${size * 0.8}px "IM Fell English", Georgia, serif`; const aw = Math.min(L * 0.3, g.measureText(last).width);
       g.fillText(last, L - aw, 1, L * 0.3); g.font = `${size}px "IM Fell English", Georgia, serif`;
-      let t = title.split(/[:;]/)[0]; const room = L - aw - size * 0.8; if (g.measureText(t).width > room * 1.25) { while (t.length > 4 && g.measureText(t + '…').width > room * 1.25) t = t.slice(0, -2); t = t.trimEnd() + '…'; } g.fillText(t, 0, 1, room); g.restore();
+      let t = title.split(/[:;]/)[0]; const room = L - aw - size * 0.8, wide = g.measureText(t).width; if (wide > room * 1.25) t = t.slice(0, Math.max(3, Math.floor(t.length * room * 1.25 / wide) - 1)).trimEnd() + '…'; g.fillText(t, 0, 1, room); g.restore();
+      if (performance.now() > until) break;
     }
-    if (++s.row >= f.rows) { s.t.needsUpdate = true; s.mesh.visible = true; }
+    if (q.k >= row.length) { q.t.needsUpdate = true; q.mesh.visible = true; s.todo.shift(); }
   }
 
   sign(a, [title, sub]) {
@@ -187,7 +197,13 @@ export class Stacks {
   data(p) { const d = this.names(p.f.id); return d ? d[this.index(p.f, p.row, p.col)] : null; }
   spot(at) { const f = FACES[at[0]], b = this.lay(f)[at[1]][at[2]]; return { f, b, at: new THREE.Vector3(f.x + f.nz * b.x, f.y + at[1] * f.rowH + b.h / 2, f.z - f.nx * b.x), n: new THREE.Vector3(f.nx, 0, f.nz), color: LEATHER[tone(f, b)].clone().multiplyScalar(b.shade) }; }
 
-  slide(p, out) { const im = this.live.get(p.f.id); if (!im) return; im.setMatrixAt(this.index(p.f, p.row, p.col), this.place(p.f, p.row, this.lay(p.f)[p.row][p.col], out, this.m)); im.instanceMatrix.needsUpdate = true; }
+  // take one off its shelf altogether, or put it back
+  hide([id, row, col], gone) { const f = FACES[id], im = this.live.get(id); if (!im) return; const m = this.place(f, row, this.lay(f)[row][col], 0, this.m); if (gone) m.scale(new THREE.Vector3(0.001, 0.001, 0.001)); this.set(im, this.index(f, row, col), m); }
+
+  // send the card the one book that moved, not the whole case
+  set(im, i, m) { im.setMatrixAt(i, m); im.instanceMatrix.addUpdateRange(i * 16, 16); im.instanceMatrix.needsUpdate = true; }
+
+  slide(p, out) { const im = this.live.get(p.f.id); if (!im) return; this.set(im, this.index(p.f, p.row, p.col), this.place(p.f, p.row, this.lay(p.f)[p.row][p.col], out, this.m)); }
 
   tick(dt, eye, look, pick) {
     // the one you're looking at eases out; the last one goes back
@@ -199,8 +215,8 @@ export class Stacks {
       for (const f of FACES) { const d = Math.hypot(f.x - eye.x, (f.y + 1.6 - eye.y) * 1.4, f.z - eye.z); if (d < R && !this.live.has(f.id)) this.queue.push([d, f]); else if (d > R + 2 && this.live.has(f.id)) this.away(f.id); }
       this.queue.sort((a, b) => a[0] - b[0]);
     }
-    const q = this.queue.shift(); if (q && !this.live.has(q[1].id)) this.bring(q[1]);
+    const q = this.queue[0]; if (q && (this.live.has(q[1].id) || this.bring(q[1], this.rush ? 100 : 2))) this.queue.shift();
     let face = null, best = small ? 3 : 4.2; for (const f of FACES) { const k = look.x * f.nx + look.z * f.nz; if (k > -0.3) continue; const t = ((f.x - eye.x) * f.nx + (f.z - eye.z) * f.nz) / k; const u = (eye.x + look.x * t - f.x) * f.nz - (eye.z + look.z * t - f.z) * f.nx; if (t > 0 && t < best && Math.abs(u) < f.len / 2 + 0.4 && Math.abs(eye.y - f.y - 1.5) < 2.5) { best = t; face = f; } }
-    if (face) this.letter(face);
+    this.reading = !!face && best < 3.4; if (face) this.letter(face, eye, this.rush ? 100 : 1.6);
   }
 }

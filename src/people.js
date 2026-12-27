@@ -73,7 +73,7 @@ export class Person {
     add('trim', lamplit(new THREE.MeshStandardMaterial({ color: 0xb98a3e, roughness: 0.5, metalness: 0.35 }), move));
     this.vol = new THREE.Group(); const cv = new THREE.Mesh(g.cover, M.loose2), pg = new THREE.Mesh(g.pages, M.paper); this.vol.add(cv, pg); this.vol.position.set(0, 1.06, -0.37); this.vol.rotation.x = 0.65; this.vol.visible = false; o.add(this.vol);
     this.ring = new THREE.Mesh(g.ring, new THREE.MeshBasicMaterial({ color: 0xffb75a, transparent: true, opacity: 0, depthWrite: false })); this.ring.position.y = 0.035; o.add(this.ring);
-    const sh = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v = uv - 0.5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 v; void main(){ gl_FragColor = vec4(0.0, 0.0, 0.0, smoothstep(0.5, 0.1, length(v)) * 0.6); }' })); sh.position.y = 0.032; o.add(sh);
+    const sh = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v = uv - 0.5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 v; void main(){ gl_FragColor = vec4(0.0, 0.0, 0.0, smoothstep(0.5, 0.1, length(v)) * 0.6); }' })); sh.position.y = 0.032; o.add(sh); this.sh = sh; this.low = this.toLow = 0;
     this.label = tag(); o.add(this.label.s); this.scene = scene; scene.add(o); this.paint(); this.sit(d.seat ?? -1);
   }
   paint() {
@@ -87,6 +87,7 @@ export class Person {
   say(w) { this.words = w; this.paint(); clearTimeout(this.hush); this.hush = setTimeout(() => { this.words = ''; this.paint(); }, 3500 + w.length * 60); }
   sit(n) {
     this.seat = this.chairs?.[n] || null; const on = !!this.seat, g = shapes();
+    for (const m of Object.values(this.set)) m.scale.y = 1;
     for (const [k, m] of Object.entries(this.set)) { const s = on && g.sat[k]; m.geometry = s || g[k]; m.position.y = on && !s ? -DOWN : 0; }
     this.vol.position.set(0, on ? 1.09 - DOWN : 1.06, on ? -0.4 : -0.37); this.label.s.position.y = on ? 1.9 - DOWN : 1.9;
   }
@@ -94,6 +95,8 @@ export class Person {
     if (this.seat) { this.to.set(this.seat.x + Math.sin(this.seat.yaw) * 0.03, 0, this.seat.z + Math.cos(this.seat.yaw) * 0.03); this.toYaw = this.seat.yaw; this.walk = 0; }
     const k = 1 - Math.exp(-dt * 10), was = this.at.clone(); if (this.at.distanceTo(this.to) > 6) this.at.copy(this.to); else this.at.lerp(this.to, k);
     let d = this.toYaw - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw += d * k; const v = Math.hypot(this.at.x - was.x, this.at.z - was.z) / Math.max(dt, 0.001); this.pace = (this.pace || 0) + (Math.min(1, v / 2.6) - (this.pace || 0)) * Math.min(1, dt * 8); this.walk += dt * Math.min(v, 5) * 3.1; this.sway.value = this.walk;
+    this.low += (this.toLow - this.low) * Math.min(1, dt * 9); if (!this.seat) { const l = this.low * 0.22; for (const [n, m] of Object.entries(this.set)) { if (n === 'robe' || n === 'trim') m.scale.y = 1 - l; else m.position.y = -l * 1.42; } this.vol.position.y = 1.06 - l * 1.1; this.label.s.position.y = 1.9 - l * 1.42; }
+    { const lift = Person.floor ? Math.max(0, this.at.y - Person.floor(this.at.x, this.at.z, this.at.y)) : 0; this.sh.position.y = 0.032 - lift; this.ring.position.y = 0.035 - lift; }
     this.o.position.copy(this.at); this.o.position.y += Math.abs(Math.sin(this.walk)) * 0.035 * this.pace; this.o.rotation.set(-0.05 * this.pace, this.yaw, Math.sin(this.walk) * 0.025 * this.pace, 'YXZ'); this.vol.visible = !!this.book;
     this.ring.material.opacity += (Math.min(0.9, this.loud * 14) - this.ring.material.opacity) * 0.25; this.ring.scale.setScalar(1 + Math.min(0.5, this.loud * 3)); this.label.s.visible = this.at.distanceTo(eye) < 18;
   }

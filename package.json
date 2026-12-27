@@ -8,6 +8,7 @@
     "build": "node tools/build.mjs",
     "start": "node tools/build.mjs && node server.js",
     "test": "node tools/test.js",
+    "suggestions": "node tools/suggestions.mjs",
     "stock": "node tools/stock.mjs"
   },
   "engines": {

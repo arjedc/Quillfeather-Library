@@ -1,4 +1,6 @@
 // run with the server up
+import fs from 'node:fs';
+import path from 'node:path';
 import WebSocket from 'ws';
 import { FACES, CAPACITY, shelf, split } from '../src/layout.js';
 const B = process.env.URL || 'http://localhost:5173';
@@ -54,6 +56,12 @@ const k = 'k'.repeat(24), e1 = await guest('Eve', 'test', k), n0 = a.got.length,
 ok(idOf(e1) === idOf(e2) && !a.got.slice(n0).some((m) => m.t === 'out' || m.t === 'in'), 'changing lines is invisible to everyone else'); e2.terminate(); await wait(300); ok(!a.got.slice(n0).some((m) => m.t === 'out'), 'a dropped line gets a moment to come back'); const e3 = await guest('Eve', 'test', k); await wait(5500); ok(!a.got.slice(n0).some((m) => m.t === 'out'), 'and coming back keeps your place'); e3.close(1000);
 b.close(1000); await wait(150);
 ok(heard(a, 'out'), 'leaving is noticed');
+const mark = 'test ' + Date.now(), post = (body, method = 'POST') => fetch(B + '/api/suggest', { method, headers: { 'content-type': 'application/json' }, body }).then((r) => r.status);
+const st1 = [await post(JSON.stringify({ text: mark })), await post(JSON.stringify({ text: ' ' })), await post('nonsense{'), await post(JSON.stringify({ text: 'x'.repeat(20000) })), await post(undefined, 'GET')];
+if (st1[0] === 429) console.log('      suggestion box: too many tries in ten minutes, skipped'); else { ok(st1.join() === '200,400,400,413,405', 'the box takes a suggestion, and nothing else: ' + st1);
+  const f = path.join(import.meta.dirname, '..', 'data', 'suggestions.jsonl'); if (/localhost/.test(B) && fs.existsSync(f)) { const l = fs.readFileSync(f, 'utf8').split('\n').filter(Boolean); ok(l.some((x) => JSON.parse(x).text === mark), 'and keeps it'); const rest = l.filter((x) => !/"test \d+"/.test(x)); rest.length ? fs.writeFileSync(f, rest.join('\n') + '\n') : fs.rmSync(f); } }
+for (const n of ['hall', 'rain', 'fire', 'page', 'trailer']) { const r = await fetch(B + `/sound/${n}.m4a`); ok(r.status === 200 && (await r.arrayBuffer()).byteLength > 9000, `sound: ${n}`); }
+say(c, { t: 'p', p: [1, 0.4, -60, 0, 0, 1] }); await wait(250); ok(a.got.some((m) => m.t === 'ps' && m.all.some((q) => q[0] === idOf(c) && q[2] === 0.4 && q[6] === 1)), 'jumping and crouching reach the others');
 for (const w of [a, c, d]) w.close();
 console.log('FAILS', bad);
 process.exit(bad ? 1 : 0);

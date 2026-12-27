@@ -9,12 +9,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
 <link rel="stylesheet" href="/style.css">
-<link rel="modulepreload" href="/app.js"><link rel="preload" href="/shelves/hall.json" as="fetch" crossorigin>
+<link rel="preload" href="/hall.jpg" as="image"><link rel="modulepreload" href="/app.js"><link rel="preload" href="/shelves/hall.json" as="fetch" crossorigin>
 <meta name="theme-color" content="#0a0705">
 </head>
 <body>
 <canvas id="view" aria-label="The library hall"></canvas>
-<div id="shade"></div>
+<div id="shade" class="first"></div>
 
 <form id="gate">
   <h1>The Midnight Stacks</h1>
@@ -24,6 +24,7 @@
   <fieldset><legend>Your scholar's robe</legend><div id="robes"></div></fieldset>
   <label class="row" for="g-detail">Picture <select id="g-detail"><option value="auto">Pick for me</option><option value="light">Light, for slower devices</option><option value="full">Full detail</option></select></label>
   <button id="g-in" disabled>Lighting the candles…</button>
+  <button id="g-film" type="button" hidden>Watch the trailer</button>
   <p class="small">Your microphone stays off until you turn it on. Voices go straight between browsers, so people near you while either of you has a microphone on could find out your internet address.</p>
 </form>
 
@@ -40,7 +41,10 @@
     <button id="b-mic" title="Microphone (M)" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/><path class="off" d="m4 4 16 16"/></svg><span>Mic off</span></button>
     <button id="b-chat" title="Chat (Enter)"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span>Chat</span></button>
     <button id="b-who" title="Who's here (P)"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 20c0-4 2.6-6 6-6s6 2 6 6M16 5.6a3.2 3.2 0 0 1 0 6M17.5 14.4c2.2.7 3.5 2.6 3.5 5.6"/></svg><span id="n-who">1</span></button>
+    <button id="b-idea" title="Suggestion box (B)"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.700c.6.5.8 1 .8 1.800h6c0-.8.2-1.300.8-1.800A6 6 0 0 0 12 3z"/></svg><span>Ideas</span></button>
+    <button id="b-sound" title="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="wave" d="M15 9.500a3.500 3.500 0 0 1 0 5"/><path class="tune" d="M17.500 7a7 7 0 0 1 0 10"/></svg><span>Sound on</span></button>
   </nav>
+  <div id="legs"><button id="b-up" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button><button id="b-down" aria-label="Crouch" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button></div>
   <div id="stick"><i></i></div>
 </div>
 
@@ -65,14 +69,23 @@
   <div id="people"></div>
 </aside>
 
+<aside id="box" class="panel" aria-label="Suggestion box">
+  <header><h2>Suggestion box</h2><button class="x" aria-label="Close">×</button></header>
+  <p>What should the library have next? A book, a room, a feature, something that’s broken. Anything helps.</p>
+  <form id="b-form"><textarea id="b-text" maxlength="1000" rows="6" placeholder="I wish the library had…" aria-label="Your suggestion"></textarea><button id="b-post">Put it in the box</button></form>
+  <p id="b-say" aria-live="polite"></p>
+</aside>
+
 <section id="reader" aria-label="Open book">
   <div id="book">
     <header><div><h2 id="r-title"></h2><p id="r-author"></p></div><select id="r-parts" aria-label="Go to chapter"></select><button id="r-small" aria-label="Smaller text">A−</button><button id="r-big" aria-label="Larger text">A+</button><button id="r-close" aria-label="Close book">×</button></header>
-    <div id="pages"><div id="leaf"></div><div id="turn"></div><p id="r-note"></p><div id="scan"></div></div>
+    <div id="pages"><div id="leaf"></div><p id="r-note"></p><div id="scan"></div></div>
+    <div id="turn"></div>
     <footer><button id="r-prev" aria-label="Page back">‹</button><span id="r-place"></span><a id="r-src" target="_blank" rel="noopener"></a><button id="r-next" aria-label="Page on">›</button></footer>
     <div id="r-line"><i id="r-bar"></i></div>
   </div>
 </section>
+<div id="film" hidden><div id="f-dark"></div><p id="f-line"></p><div id="f-name"><b>The Midnight Stacks</b><span>Open all night. Come in.</span></div><button id="f-skip">Skip</button></div>
 <script nomodule>document.getElementById('g-in').textContent = 'This browser is too old for the library';</script>
 <script>addEventListener('error', function (e) { var b = document.getElementById('g-in'); if (b.disabled && /candles/.test(b.textContent) && !/ResizeObserver/.test(e.message || '')) b.textContent = "The doors are stuck. Reload to try again"; }, true);</script>
 <script type="module" src="/app.js"></script>

@@ -26,6 +26,10 @@ That's enough for the whole library, reading, search and voice.
 visitors. Add a Redis database from the project's **Storage** tab, make sure the project has a `REDIS_URL` environment
 variable, and deploy again. The copies then share who's where.
 
+**Suggestion box:** it needs the same Redis database to keep what people write. Until there's one, it offers to post the
+suggestion on this repository's Issues page instead. To read the box, put your `REDIS_URL` in front of
+`npm run suggestions`. On your own computer it's kept in `data/suggestions.jsonl` and the same command reads it.
+
 Vercel closes long connections after a few minutes. The page moves to a new one before that happens, so nobody notices.
 
 ## What's where
@@ -33,16 +37,25 @@ Vercel closes long connections after a few minutes. The page moves to a new one 
 | | |
 | --- | --- |
 | `src/` | the page: the hall, the books, the librarian, people, voice |
-| `public/` | the page's HTML and CSS, and `shelves/`, the list of every book in every case |
+| `public/` | the page's HTML and CSS, the sounds, and `shelves/`, the list of every book in every case |
 | `api/` | the two doors Vercel opens: questions, and the live hall |
 | `lib/` | what's behind them: search, book pages, who's here |
 | `stock/` | the search catalogue |
 | `tools/` | build, checks, and `stock.mjs`, which refills the shelves from a newer catalogue |
 
-`npm test` checks a running library. `node tools/pair.js` checks two copies sharing a Redis.
+Add `?trailer` to the address to start on the trailer. `node tools/film.mjs out.mp4` films it (needs Chrome and ffmpeg).
+
+`npm test` checks a running library. `node tools/load.mjs` times how long the doors take to open. `node tools/pair.js` checks two copies sharing a Redis.
 
 To refill the shelves, save Project Gutenberg's
 [`pg_catalog.csv`](https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv) in `data/` and run `npm run stock`.
+
+## Whose sounds
+
+All real recordings, public domain or CC0, from [Wikimedia Commons](https://commons.wikimedia.org): Bach's Goldberg Aria
+(Musopen version, CC0) in the hall, Grieg's *In the Hall of the Mountain King* (Musopen Symphony Orchestra) in the
+trailer, "Rain against the window" by cori, "Dry grass burning in open fireplace" by ezwa, and "Turning a page" by
+planish. They've been trimmed, levelled and looped.
 
 ## Whose books
 

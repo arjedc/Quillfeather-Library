@@ -1,0 +1,10 @@
+// how long the doors take to open: node tools/load.mjs [auto|light|full] [times]
+import { spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+const [mode = 'auto', n = 2] = process.argv.slice(2), port = 9800 + (process.pid % 200), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'load-')), nap = (ms) => new Promise((r) => setTimeout(r, ms));
+spawn(process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, '--window-size=1536,864', '--mute-audio', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+let page; for (let i = 0; i < 60 && !page; i++) { await nap(250); page = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).then((l) => l.find((x) => x.type === 'page')).catch(() => null); }
+const ws = new WebSocket(page.webSocketDebuggerUrl), wait = new Map(); let id = 0; await new Promise((r) => (ws.onopen = r)); ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) { wait.get(m.id)(m.result); wait.delete(m.id); } };
+const say = (method, params = {}) => new Promise((r) => { wait.set(++id, r); ws.send(JSON.stringify({ id, method, params })); }), run = async (expression) => (await say('Runtime.evaluate', { expression, returnByValue: true }))?.result?.value, site = process.env.SITE || 'http://localhost:5173';
+await say('Page.navigate', { url: site }); await nap(800); await run(`localStorage.setItem('stacks.detail', '${mode}')`);
+for (let k = 0; k < n; k++) { await say('Page.navigate', { url: 'about:blank' }); await nap(400); await say('Page.navigate', { url: site }); for (let i = 0; i < 160; i++) { await nap(250); if (await run("!!window.lib && !document.querySelector('#g-in').disabled")) break; } console.log(mode, k ? 'again' : 'first', JSON.stringify(await run('lib.stats'))); }
+await say('Browser.close'); await nap(700); try { fs.rmSync(dir, { recursive: true, force: true }); } catch {}
