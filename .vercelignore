@@ -1,0 +1,9 @@
+node_modules
+data
+shots
+.git
+.vercel
+.env*
+public/app.js
+public/painter.js
+public/probe.js

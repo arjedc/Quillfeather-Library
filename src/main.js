@@ -10,6 +10,7 @@ import { Librarian } from './librarian.js';
 import { trailer } from './trailer.js';
 import { Sound } from './sound.js';
 import { Mark } from './mark.js';
+import { sideways } from './sideways.js';
 import { unpack, pack, Wrong } from './gifts.js';
 import { time, small, wish, wisp as wispLight, jobs } from './surfaces.js';
 import { ALCOVES, FACES, RESTRICTED, BAY, END, APSE, FLOOR2 } from './layout.js';
@@ -19,7 +20,7 @@ const h = (t, o = {}, ...kids) => { const e = Object.assign(document.createEleme
 const asked = fetch('/shelves/hall.json').then((r) => (r.ok ? r.json() : Promise.reject())); asked.catch(() => {});
 const shut = (line, button) => { $('#g-line').textContent = line; $('#g-in').textContent = button; };
 // a laptop can have a mouse and a touchscreen: go by whichever was used last
-let touch = matchMedia('(pointer: coarse)').matches; const hands = (t) => { touch = t; document.body.classList.toggle('touch', t); }; hands(touch);
+let touch = matchMedia('(pointer: coarse)').matches; const hands = (t) => { touch = t; document.body.classList.toggle('touch', t); }; hands(touch); sideways();
 addEventListener('pointerdown', (e) => { if ((e.pointerType === 'touch') !== touch) hands(e.pointerType === 'touch'); }, true);
 $('#g-detail').value = wish; $('#g-detail').onchange = (e) => { try { localStorage.setItem('stacks.detail', e.target.value); } catch {} location.reload(); };
 await Promise.race([document.fonts.load('40px "IM Fell English"').catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);

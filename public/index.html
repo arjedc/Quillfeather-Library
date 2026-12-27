@@ -99,13 +99,14 @@
 
 <section id="reader" aria-label="Open book">
   <div id="book">
-    <header><div><h2 id="r-title"></h2><p id="r-author"></p></div><select id="r-parts" aria-label="Go to chapter"></select><button id="r-small" aria-label="Smaller text">A−</button><button id="r-big" aria-label="Larger text">A+</button><button id="r-close" aria-label="Close book">×</button></header>
+    <header><div><h2 id="r-title"></h2><p id="r-author"></p></div><select id="r-parts" aria-label="Go to chapter"></select><button id="r-mode">Scroll</button><button id="r-small" aria-label="Smaller text">A−</button><button id="r-big" aria-label="Larger text">A+</button><button id="r-close" aria-label="Close book">×</button></header>
     <div id="pages"><div id="leaf"></div><p id="r-note"></p><div id="scan"></div></div>
     <div id="turn"></div>
     <footer><button id="r-prev" aria-label="Page back">‹</button><span id="r-place"></span><a id="r-src" target="_blank" rel="noopener"></a><button id="r-next" aria-label="Page on">›</button></footer>
     <div id="r-line"><i id="r-bar"></i></div>
   </div>
 </section>
+<div id="sideways" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="22" y="10" width="20" height="38" rx="3"/><path d="M50 22a22 22 0 0 1-8 30m0 0 1-7m-1 7 7-1"/></svg><b>Turn your phone sideways</b><p>The hall looks best that way. If nothing happens, switch off your phone’s rotation lock.</p><button id="s-stay">Stay upright</button></div>
 <div id="film" hidden><div id="f-dark"></div><p id="f-line"></p><div id="f-name"><b>Quillfeather’s Library</b><span>Open all night. Come in.</span></div><button id="f-skip">Skip</button></div>
 <script nomodule>document.getElementById('g-in').textContent = 'This browser is too old for the library';</script>
 <script>addEventListener('error', function (e) { var b = document.getElementById('g-in'); if (b.disabled && /candles/.test(b.textContent) && !/ResizeObserver/.test(e.message || '')) b.textContent = "The doors are stuck. Reload to try again"; }, true);</script>

@@ -99,3 +99,9 @@ nav svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stro
 @media (max-height: 520px) { .touch nav { gap: 3px; } .touch nav button { height: 36px; } } @media (max-height: 340px) { .touch nav button { height: 32px; } }
 #g-body { margin-top: 16px; min-width: 0; } #g-body .cuts { flex-wrap: nowrap; } #g-body button { flex: 1; padding: 8px 4px 10px; } #g-wear { margin-top: 10px; }
 @media (max-height: 520px) { #gate h1 + p { display: none; } #g-body { display: flex; align-items: center; gap: 12px; } #g-body legend { float: left; margin: 0; } #g-body .cuts { flex: 1; } }
+/* one long page to scroll */
+#r-mode { padding: 0 10px; border: 1px solid rgba(80, 45, 15, .3); } .scan #r-mode, .filming #r-mode { display: none; }
+.long #pages { overflow: hidden auto; overflow-anchor: none; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-color: rgba(80, 45, 15, .4) transparent; } .long #leaf { height: auto; max-width: 720px; margin: 0 auto; padding: 0 6px; } .long #leaf section { display: flow-root; } .long#book { width: min(900px, 95vw); }
+@media (max-width: 760px) { .long#book { width: 100vw; } #book header #r-mode { order: 3; } } @media (max-height: 520px) { .long#book { width: 100vw; } #book header #r-mode { order: 0; } }
+/* phones held upright */
+#sideways:not([hidden]) { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 30px; text-align: center; background: rgba(10, 6, 4, .94); } #sideways svg { width: 104px; fill: none; stroke: var(--gilt); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; } #sideways b { font-size: 28px; font-weight: 400; color: var(--gilt); } #sideways p { max-width: 300px; color: #d9c59b; } #sideways button { margin-top: 10px; padding: 10px 24px; border: 1px solid var(--line); }

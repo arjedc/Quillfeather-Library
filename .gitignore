@@ -7,3 +7,6 @@ shots/
 public/app.js
 public/painter.js
 public/probe.js
+
+.vercel
+.env*
