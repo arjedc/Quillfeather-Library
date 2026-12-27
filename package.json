@@ -1,5 +1,5 @@
 {
-  "name": "midnight-stacks",
+  "name": "quillfeathers-library",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -9,6 +9,7 @@
     "start": "node tools/build.mjs && node server.js",
     "test": "node tools/test.js",
     "suggestions": "node tools/suggestions.mjs",
+    "review": "node tools/review.mjs",
     "stock": "node tools/stock.mjs"
   },
   "engines": {

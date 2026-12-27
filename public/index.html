@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>The Midnight Stacks</title>
+<title>Quillfeather’s Library</title>
 <meta name="description" content="A public library you can walk around in. Every book on the shelves opens, and you can talk to whoever's standing near you.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23150d08'/%3E%3Cpath d='M20 5a11 11 0 1 0 7 17A10 10 0 0 1 20 5z' fill='%23e5b45e'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,11 +17,12 @@
 <div id="shade" class="first"></div>
 
 <form id="gate">
-  <h1>The Midnight Stacks</h1>
+  <h1>Quillfeather’s Library</h1>
   <p id="g-line">A public library, open all night. Every book on the shelves can be read, and people near you can hear you talk.</p>
   <label for="g-name">Name on your card</label>
   <input id="g-name" maxlength="20" autocomplete="off" placeholder="Anything but your real full name">
-  <fieldset><legend>Your scholar's robe</legend><div id="robes"></div></fieldset>
+  <fieldset id="g-body"><legend>You are</legend><div class="cuts"></div></fieldset>
+  <button id="g-wear" type="button" disabled>Hair, clothes and colours</button>
   <label class="row" for="g-detail">Picture <select id="g-detail"><option value="auto">Pick for me</option><option value="light">Light, for slower devices</option><option value="full">Full detail</option></select></label>
   <button id="g-in" disabled>Lighting the candles…</button>
   <button id="g-film" type="button" hidden>Watch the trailer</button>
@@ -41,6 +42,7 @@
     <button id="b-mic" title="Microphone (M)" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/><path class="off" d="m4 4 16 16"/></svg><span>Mic off</span></button>
     <button id="b-chat" title="Chat (Enter)"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span>Chat</span></button>
     <button id="b-who" title="Who's here (P)"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 20c0-4 2.6-6 6-6s6 2 6 6M16 5.6a3.2 3.2 0 0 1 0 6M17.5 14.4c2.2.7 3.5 2.6 3.5 5.6"/></svg><span id="n-who">1</span></button>
+    <button id="b-wear" title="Change clothes (L)"><svg viewBox="0 0 24 24"><path d="M9.500 6.500a2.500 2.500 0 1 1 3.600 2.200c-.7.4-1.100.9-1.100 1.700v.6M12 11 3.500 17c-1 .8-.5 2 .7 2h15.600c1.200 0 1.700-1.200.7-2z"/></svg><span>Clothes</span></button>
     <button id="b-idea" title="Suggestion box (B)"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.700c.6.5.8 1 .8 1.800h6c0-.8.2-1.300.8-1.800A6 6 0 0 0 12 3z"/></svg><span>Ideas</span></button>
     <button id="b-sound" title="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="wave" d="M15 9.500a3.500 3.500 0 0 1 0 5"/><path class="tune" d="M17.500 7a7 7 0 0 1 0 10"/></svg><span>Sound on</span></button>
   </nav>
@@ -69,6 +71,25 @@
   <div id="people"></div>
 </aside>
 
+<aside id="wear" class="panel" aria-label="How you look">
+  <header><h2>How you look</h2><button class="x" aria-label="Close">×</button></header>
+  <div id="w-all"></div>
+  <footer><button id="w-any">Surprise me</button><button id="w-ok">Done</button></footer>
+</aside>
+<aside id="give" class="panel" aria-label="Give a book">
+  <header><h2>Give a book</h2><button class="x" aria-label="Close">×</button></header>
+  <form id="v-form">
+    <p>Add a book for everyone to read. The keeper looks at each one before it joins the library.</p>
+    <label class="file"><input id="v-file" type="file" accept=".epub,.txt,application/epub+zip,text/plain"><span id="v-name">Choose an EPUB or text file</span></label>
+    <label>Title <input id="v-title" maxlength="140" autocomplete="off" required></label>
+    <label>Author <input id="v-author" maxlength="80" autocomplete="off" required></label>
+    <label>Section <select id="v-section"></select></label>
+    <label>Why it’s free to share <select id="v-rights" required><option value="">Choose one</option><option value="0">I wrote it</option><option value="1">The author said yes</option><option value="2">It’s out of copyright</option></select></label>
+    <label>Given by <input id="v-by" maxlength="30" autocomplete="off" placeholder="A name everyone will see"></label>
+    <button id="v-post">Give it to the library</button>
+    <p id="v-say" aria-live="polite"></p>
+  </form>
+</aside>
 <aside id="box" class="panel" aria-label="Suggestion box">
   <header><h2>Suggestion box</h2><button class="x" aria-label="Close">×</button></header>
   <p>What should the library have next? A book, a room, a feature, something that’s broken. Anything helps.</p>
@@ -85,7 +106,7 @@
     <div id="r-line"><i id="r-bar"></i></div>
   </div>
 </section>
-<div id="film" hidden><div id="f-dark"></div><p id="f-line"></p><div id="f-name"><b>The Midnight Stacks</b><span>Open all night. Come in.</span></div><button id="f-skip">Skip</button></div>
+<div id="film" hidden><div id="f-dark"></div><p id="f-line"></p><div id="f-name"><b>Quillfeather’s Library</b><span>Open all night. Come in.</span></div><button id="f-skip">Skip</button></div>
 <script nomodule>document.getElementById('g-in').textContent = 'This browser is too old for the library';</script>
 <script>addEventListener('error', function (e) { var b = document.getElementById('g-in'); if (b.disabled && /candles/.test(b.textContent) && !/ResizeObserver/.test(e.message || '')) b.textContent = "The doors are stuck. Reload to try again"; }, true);</script>
 <script type="module" src="/app.js"></script>

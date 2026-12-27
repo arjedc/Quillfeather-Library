@@ -8,7 +8,7 @@ const FADE = 0.32;
 
 export function trailer(L) {
   const { scene, hall, stacks, me, eye, hold, dust, reader, cam } = L, chairs = hall.chairs, cast = [], $ = (s) => document.querySelector(s);
-  const put = (name, robe, x, z, yaw, o = {}) => { const p = new Person(scene, hall.M, { id: o.id || (robe * 4369 + 4096).toString(16), name, robe, p: [x, o.y || 0, z, yaw], mic: false, book: '', seat: o.seat ?? -1 }, chairs); cast.push(p); return p; };
+  const put = (name, look, x, z, yaw, o = {}) => { const p = new Person(scene, hall.M, { id: 'cast', name, look, p: [x, o.y || 0, z, yaw], mic: false, book: '', seat: o.seat ?? -1 }, chairs); cast.push(p); return p; };
   const clear = () => { for (const p of cast.splice(0)) p.gone(); hold.visible = false; dust.forEach((m) => (m.visible = false)); L.quit(); if (reader.shown) reader.close(); reader.el.style.cssText = 'transition:none;visibility:hidden;opacity:0'; $('#book').style.cssText = ''; };
   // the seat for the flying book: a chair on the right-hand side, halfway down
   const seat = chairs.reduce((b, c, i) => (c.x > 0 && Math.abs(c.z + 28) < Math.abs(chairs[b].z + 28) ? i : b), chairs.findIndex((c) => c.x > 0)), C = chairs[seat];
@@ -39,7 +39,7 @@ export function trailer(L) {
       cam(u, t, dt) { const p = path.getPointAt(ease(cut(t / 7.6)) * 0.7 + cut(t / 7.6) * 0.3), l = L.light(), k = this.at ? 1 - Math.exp(-dt * 5) : 1; me.p.set(p.x, 0, p.z); if (t > 6.4) me.p.set(-8, 0, -60); this.at ??= l.clone(); this.at.lerp(l, k); return [p, this.at, 62]; } },
     { len: 8, words: [[0.5, 4.2, 'Take a seat, and your book comes to you.']],
       start() {
-        wren = put('Wren', 5, C.x, C.z, C.yaw, { seat });
+        wren = put('Wren', [1, 4, 5, 3, 0, 0, 2, 5, 2, 6], C.x, C.z, C.yaw, { seat });
         book = stacks.spot([25, 6, 60]); L.dress(book); path = L.route(book, C); const hands = V(C.x - Math.sin(C.yaw) * 0.42, 1.0, C.z - Math.cos(C.yaw) * 0.42); path = new THREE.CatmullRomCurve3([...path.points.slice(-6, -1), hands], false, 'centripetal'); hold.visible = true; dust.forEach((m) => { m.visible = true; m.position.copy(path.points[0]); }); },
       cam: (u) => [mix(V(C.x - 4.3, 1.75, C.z - 2.9), V(C.x - 3.2, 1.6, C.z - 1.9), soft(u)), mix(V(C.x - 0.5, 1.75, C.z + 0.5), V(C.x - 0.1, 1.08, C.z + 0.1), ease(cut(u * 1.4))), 40],
       tick(t, dt) {
@@ -49,8 +49,8 @@ export function trailer(L) {
       } },
     { len: 7.4, words: [[0.5, 4.2, 'Bring friends. Walk up to anyone and talk.']],
       start() {
-        const c = V(1.2, 0, -7.2), ring = [['Marguerite', 0, 5.2], ['Ivo', 2, 6.5]]; ring.forEach(([n, r, a]) => put(n, r, c.x + Math.cos(a) * 1.1, c.z + Math.sin(a) * 1.1, Math.atan2(Math.cos(a), Math.sin(a)), {}));
-        const pip = put('Pip', 1, -3.4, -7.6, -1.4); pip.goal = c.clone().add(V(-1.25, 0, 0.55)); talk = [[1.3, 0, 'Has anyone found the second volume?'], [3.6, 1, 'Third shelf, by the ladder.'], [5.2, 2, 'I’ll race you!']]; },
+        const c = V(1.2, 0, -7.2), ring = [['Marguerite', [1, 6, 2, 0, 0, 0, 3, 0, 4, 1], 5.2], ['Ivo', [0, 1, 1, 2, 2, 0, 1, 2, 0, 2], 6.5]]; ring.forEach(([n, r, a]) => put(n, r, c.x + Math.cos(a) * 1.1, c.z + Math.sin(a) * 1.1, Math.atan2(Math.cos(a), Math.sin(a)), {}));
+        const pip = put('Pip', [2, 2, 0, 4, 0, 3, 0, 1, 0, 1], -3.4, -7.6, -1.4); pip.goal = c.clone().add(V(-1.25, 0, 0.55)); talk = [[1.3, 0, 'Has anyone found the second volume?'], [3.6, 1, 'Third shelf, by the ladder.'], [5.2, 2, 'I’ll race you!']]; },
       cam: (u) => [mix(V(-1.9, 1.7, -3.4), V(-0.5, 1.65, -4.0), soft(u)), mix(V(0.5, 1.5, -7.3), V(1.0, 1.55, -7.3), u), 44],
       tick(t, dt) {
         const pip = cast[2], d = pip.goal.clone().sub(pip.to), l = d.length(), s = Math.min(l, dt * 1.7); if (l > 0.01) pip.to.addScaledVector(d, s / l); pip.toYaw = l > 0.25 ? Math.atan2(-d.x, -d.z) : -1.3;

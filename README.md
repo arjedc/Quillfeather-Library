@@ -1,4 +1,4 @@
-# The Midnight Stacks
+# Quillfeather’s Library
 
 A public library you can walk around in. 78,572 books stand on the shelves, sorted into 28 sections, and every one of
 them opens. Orlin Quillfeather, the librarian, can take you to a section, light the way to a book, or think of one from
@@ -30,6 +30,12 @@ variable, and deploy again. The copies then share who's where.
 suggestion on this repository's Issues page instead. To read the box, put your `REDIS_URL` in front of
 `npm run suggestions`. On your own computer it's kept in `data/suggestions.jsonl` and the same command reads it.
 
+**Books from readers:** anyone can press **Give the library a book** in the catalogue and hand in an EPUB or a text file.
+It waits, out of sight, until you let it in. On Vercel this needs the Redis database, and an `OWNER_KEY` environment
+variable (a long password you make up, at least 8 characters). Then open `/keeper.html` on your site, type the key, and
+read, add or turn down what's waiting. On your own computer, `npm run review` prints a link that's already unlocked. You
+decide what's published, so only let in books you're satisfied are free to share.
+
 Vercel closes long connections after a few minutes. The page moves to a new one before that happens, so nobody notices.
 
 ## What's where
@@ -41,6 +47,7 @@ Vercel closes long connections after a few minutes. The page moves to a new one 
 | `api/` | the two doors Vercel opens: questions, and the live hall |
 | `lib/` | what's behind them: search, book pages, who's here |
 | `stock/` | the search catalogue |
+| `public/keeper.html` | the page where you approve books readers have given |
 | `tools/` | build, checks, and `stock.mjs`, which refills the shelves from a newer catalogue |
 
 Add `?trailer` to the address to start on the trailer. `node tools/film.mjs out.mp4` films it (needs Chrome and ffmpeg).
@@ -54,8 +61,7 @@ To refill the shelves, save Project Gutenberg's
 
 All real recordings, public domain or CC0, from [Wikimedia Commons](https://commons.wikimedia.org): Bach's Goldberg Aria
 (Musopen version, CC0) in the hall, Grieg's *In the Hall of the Mountain King* (Musopen Symphony Orchestra) in the
-trailer, "Rain against the window" by cori, "Dry grass burning in open fireplace" by ezwa, and "Turning a page" by
-planish. They've been trimmed, levelled and looped.
+trailer, "Rain against the window" by cori, and "Turning a page" by planish. They've been trimmed, levelled and looped.
 
 ## Whose books
 

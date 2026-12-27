@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>The keeper’s desk · Quillfeather’s Library</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap"><link rel="stylesheet" href="/style.css">
+<style>
+html, body { height: auto; min-height: 100%; overflow: auto; } main { max-width: 760px; margin: 0 auto; padding: 32px 20px 80px; } h1 { font-weight: 400; font-size: 40px; line-height: 1.1; color: var(--gilt); } main > p { color: #d9c59b; margin: 8px 0 22px; } main h2 { margin: 30px 0 4px; font-size: 24px; color: var(--gilt); }
+form { display: flex; gap: 8px; } input { flex: 1; min-width: 0; padding: 11px 13px; font-size: 18px; background: rgba(234, 217, 179, .08); border: 1px solid var(--line); } form button { padding: 0 20px; background: var(--gilt); color: var(--ink); }
+.hit em { float: none; padding: 0; } .hit { padding: 16px 0; } .hit b { font-size: 22px; } .hit .go { background: var(--gilt) !important; color: var(--ink) !important; } .hit div button { background: none !important; color: var(--pale) !important; } pre { max-height: 60vh; overflow: auto; margin-top: 12px; padding: 18px; white-space: pre-wrap; overflow-wrap: anywhere; font: 17px/1.5 var(--f); background: #ead9b3; color: var(--ink); }
+</style>
+</head>
+<body><main>
+<h1>The keeper’s desk</h1><p id="line">Books readers have given wait here until you let them in.</p>
+<form id="door"><input id="key" type="password" placeholder="Your key" aria-label="Your key" autocomplete="current-password"><button>Open</button></form>
+<div id="pile" aria-live="polite"></div>
+</main><script src="/keeper.js"></script></body>
+</html>

@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { lamplit, time } from './surfaces.js';
-export const ROBES = [0x7a1f2b, 0x1f4a3c, 0x24407a, 0x6b4a86, 0xa8742a, 0x2b6670, 0x8a3f5f, 0x4a4d55];
-const SKIN = [0xf0c8a4, 0xd9a47a, 0xb57a50, 0x8a5636, 0x5e3a26];
+import { LOOK, AT, fit } from '../lib/look.js';
+import { tailor } from './body.js';
+const shade = (k, l) => LOOK[AT[k]][3][l[AT[k]]];
 const V2 = (p) => new THREE.Vector2(...p);
 export const plain = (g) => { g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); return g; };
 // twill: fine slanting ribs
@@ -13,14 +14,16 @@ export const DOWN = 0.26; // how much lower your head is in a chair
 export function shapes() {
   if (G) return G;
   // the cloth falls in folds that deepen towards the hem
-  const LINE = [[0.36, 0], [0.345, 0.02], [0.32, 0.12], [0.27, 0.45], [0.225, 0.8], [0.2, 1.0], [0.215, 1.16], [0.225, 1.28], [0.19, 1.39], [0.1, 1.45], [0.07, 1.48]], gown = (line) => { const robe = new THREE.LatheGeometry(line.map(V2), 56), p = robe.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), y = p.getY(i), f = Math.max(0, 1 - y / 1.1), k = 1 + (Math.sin(a * 9) * 0.075 + Math.sin(a * 5 + 1) * 0.05) * f; p.setX(i, p.getX(i) * k * (1 + 0.14 * Math.max(0, y - 0.95))); p.setZ(i, p.getZ(i) * k * (y > 1 ? 0.8 : 0.8 + 0.2 * f)); } robe.computeVertexNormals(); return robe; }, robe = gown(LINE);
+  const LINE = [[0.36, 0], [0.345, 0.02], [0.32, 0.12], [0.27, 0.45], [0.225, 0.8], [0.2, 1.0], [0.215, 1.16], [0.225, 1.28], [0.19, 1.39], [0.1, 1.45], [0.07, 1.48]], gown = (line, amp = 1) => { const robe = new THREE.LatheGeometry(line.map(V2), 56), p = robe.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), y = p.getY(i), f = Math.max(0, 1 - y / 1.1), k = 1 + (Math.sin(a * 9) * 0.075 + Math.sin(a * 5 + 1) * 0.05) * f * amp; p.setX(i, p.getX(i) * k * (1 + 0.14 * Math.max(0, y - 0.95))); p.setZ(i, p.getZ(i) * k * (y > 1 ? 0.8 : 0.8 + 0.2 * f)); } robe.computeVertexNormals(); return robe; }, robe = gown(LINE);
   // sleeves hang: narrow at the shoulder, wide and heavy at the cuff, the cuff turned back so it has a thickness
-  const sleeve = (s) => {
-    const c = new THREE.CatmullRomCurve3([[0.15, 1.35, 0.0], [0.245, 1.24, 0.02], [0.27, 1.09, 0.0], [0.215, 1.03, -0.13], [0.135, 1.05, -0.27]].map((q) => new THREE.Vector3(q[0] * s, q[1], q[2]))), N = 22, K = 20, P = [], U = [], I = [], up = new THREE.Vector3(0, 1, 0), side = new THREE.Vector3(), top = new THREE.Vector3(), out = new THREE.Vector3(1, 0, 0);
+  // one arm is made and the other is its reflection
+  const sleeve = (s, slim) => { const g = arm(slim); if (s < 0) return g; const q = g.attributes.position, ix = g.index.array; for (let i = 0; i < q.count; i++) q.setX(i, -q.getX(i)); for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } g.computeVertexNormals(); return g; };
+  const arm = (slim, s = -1) => {
+    const c = new THREE.CatmullRomCurve3([[0.15, 1.35, 0.0], [0.245, 1.24, 0.02], [0.27, 1.09, 0.0], [0.215, 1.03, -0.13], [0.135, 1.05, -0.27]].map((q) => new THREE.Vector3(q[0] * s, q[1], q[2]))), N = 22, K = 20, P = [], U = [], I = [], up = new THREE.Vector3(0, 1, 0), side = new THREE.Vector3(), top = new THREE.Vector3(), out = new THREE.Vector3(1, 0, 0), F = slim && c.computeFrenetFrames(N);
     for (let i = 0; i <= N + 2; i++) {
-      const lip = i > N, t = Math.min(1, i / N) - (i === N + 2 ? 0.16 : 0), m = c.getPoint(t), d = c.getTangent(t), r = (0.066 + 0.012 * Math.sin(t * 3.1) + 0.034 * t ** 3) * (lip ? 0.9 : 1);
-      side.crossVectors(d, Math.abs(d.y) > 0.8 ? out : up).normalize(); top.crossVectors(side, d).normalize(); if (top.y < 0 || (Math.abs(d.y) > 0.8 && top.z > 0)) { top.negate(); side.negate(); }
-      for (let k = 0; k <= K; k++) { const a = (k / K) * 6.28319, dn = Math.max(0, -Math.sin(a)), f = 1 + 0.05 * Math.sin(a * 5 + t * 7) * (1 - t * 0.5); const v = m.clone().addScaledVector(side, Math.cos(a) * r * f).addScaledVector(top, Math.sin(a) * r * f * (1 + dn * 0.75 * t ** 3)); P.push(v.x, v.y, v.z); U.push(k / K, t); }
+      const lip = i > N, t = Math.min(1, i / N) - (i === N + 2 ? 0.16 : 0), m = c.getPoint(t), d = c.getTangent(t), r = (slim ? 0.064 - 0.02 * t : 0.066 + 0.012 * Math.sin(t * 3.1) + 0.034 * t ** 3) * (lip ? 0.9 : 1);
+      side.crossVectors(d, Math.abs(d.y) > 0.8 ? out : up).normalize(); top.crossVectors(side, d).normalize(); if (top.y < 0 || (Math.abs(d.y) > 0.8 && top.z > 0)) { top.negate(); side.negate(); } if (F) { side.copy(F.normals[Math.min(N, i)]); top.copy(F.binormals[Math.min(N, i)]); }
+      for (let k = 0; k <= K; k++) { const a = (k / K) * 6.28319, dn = Math.max(0, -Math.sin(a)), f = 1 + 0.05 * Math.sin(a * 5 + t * 7) * (1 - t * 0.5); const v = m.clone().addScaledVector(side, Math.cos(a) * r * f).addScaledVector(top, Math.sin(a) * r * f * (1 + dn * (slim ? 0 : 0.75) * t ** 3)); P.push(v.x, v.y, v.z); U.push(k / K, t); }
     }
     for (let i = 0; i < N + 2; i++) for (let k = 0; k < K; k++) { const p = i * (K + 1) + k, q = p + K + 1; I.push(p, q, p + 1, q, q + 1, p + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g;
@@ -57,25 +60,33 @@ export function shapes() {
     }
     g.computeVertexNormals(); return g;
   };
-  const fine = []; for (let i = 0; i < LINE.length - 1; i++) { const [r0, y0] = LINE[i], [r1, y1] = LINE[i + 1], n = Math.max(1, Math.ceil((y1 - y0) / 0.025)); for (let k = 0; k < n; k++) fine.push([r0 + (r1 - r0) * k / n, y0 + (y1 - y0) * k / n]); } fine.push(LINE.at(-1));
+  const finer = (line) => { const fine = []; for (let i = 0; i < line.length - 1; i++) { const [r0, y0] = line[i], [r1, y1] = line[i + 1], n = Math.max(1, Math.ceil((y1 - y0) / 0.025)); for (let k = 0; k < n; k++) fine.push([r0 + (r1 - r0) * k / n, y0 + (y1 - y0) * k / n]); } fine.push(line.at(-1)); return fine; };
   const lap = (g) => { const q = g.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i); q.setY(i, (y < 1 ? 1 - (1 - y) * 0.3 : y) - DOWN); } g.computeVertexNormals(); return g; };
-  return (G = { parts: { robe, sleeve, head, ear, eye, hand, hair, hem, rope, blob }, robe: mergeGeometries([robe, sleeve(1), sleeve(-1), hood].map(plain)), skin: mergeGeometries([head, nose, ear(1), ear(-1), hand(1), hand(-1)].map(plain)), eyes: mergeGeometries([eye(1), eye(-1)].map(plain)), scarf: mergeGeometries(wrap.map(plain)), hair: mergeGeometries([hair, brow(1), brow(-1)].map(plain)), mouth: plain(mouth), trim: mergeGeometries(trim.map(plain)), cover: mergeGeometries(book.map(plain)), pages: mergeGeometries(pages.map(plain)), sat: { robe: mergeGeometries([bend(gown(fine)), lap(sleeve(1)), lap(sleeve(-1)), hood.clone().translate(0, -DOWN, 0)].map(plain)), trim: mergeGeometries(trim.map((t) => plain(bend(t.clone())))) }, ring: new THREE.RingGeometry(0.42, 0.47, 48).rotateX(-Math.PI / 2) });
+  return (G = { parts: { robe, sleeve, head, ear, eye, hand, hair, hem, rope, blob, gown, bend, lap, finer, curve, tail, hood, nose, scarf: wrap, cord: trim.slice(2), LINE }, cover: mergeGeometries(book.map(plain)), pages: mergeGeometries(pages.map(plain)), ring: new THREE.RingGeometry(0.42, 0.47, 48).rotateX(-Math.PI / 2) });
 }
 export function tag() { const c = document.createElement('canvas'); c.width = 768; c.height = 320; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false })); s.scale.set(1.5, 0.625, 1); s.center.set(0.5, 0); s.position.y = 1.9; s.renderOrder = 20; return { c, t, s }; }
 
 export class Person {
   constructor(scene, M, d, chairs) {
-    this.chairs = chairs; this.set = {}; const g = shapes(), n = parseInt(d.id.slice(0, 4), 16); this.id = d.id; this.name = d.name; this.mic = d.mic; this.book = d.book; this.walk = 0; this.loud = 0; this.at = new THREE.Vector3(d.p[0], d.p[1], d.p[2]); this.to = this.at.clone(); this.yaw = this.toYaw = d.p[3]; this.pitch = 0;
-    const o = (this.o = new THREE.Group()), sway = (this.sway = { value: 0 }), move = (s) => { s.uniforms.sway = sway; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float sway, uTime;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat low = pow(max(0.0, 1.0 - position.y / 1.2), 1.5); transformed.z += low * (sin(sway) * 0.05 + sin(uTime * 1.1) * 0.008); transformed.x += low * sin(sway * 0.5 + position.y * 3.0) * 0.045;'); }, cloth = lamplit(new THREE.MeshStandardMaterial({ color: new THREE.Color(ROBES[d.robe]).lerp(new THREE.Color(0x4a3f38), 0.34).multiplyScalar(0.72), roughness: 0.94, side: THREE.DoubleSide, normalMap: weave(), normalScale: new THREE.Vector2(0.5, 0.5) }), move);;
-    const add = (k, m, s = true) => { const x = new THREE.Mesh(g[k], m); x.castShadow = s; o.add(x); this.set[k] = x; return x; };
-    add('robe', cloth); add('skin', lamplit(new THREE.MeshStandardMaterial({ color: SKIN[n % 5], roughness: 0.6 }))); add('eyes', new THREE.MeshStandardMaterial({ color: 0x120d0a, roughness: 0.12 })); add('scarf', lamplit(new THREE.MeshStandardMaterial({ color: new THREE.Color(0xd8ab58).multiplyScalar(0.7), roughness: 0.96, normalMap: weave(), normalScale: new THREE.Vector2(1.6, 1.6) })));
-    const HAIR = [0x2a1a10, 0x120d0b, 0x5a3418, 0x7a4a22, 0x3c3431][(n >> 4) % 5]; add('hair', lamplit(new THREE.MeshStandardMaterial({ color: HAIR, roughness: 0.55, normalMap: weave(), normalScale: new THREE.Vector2(1.4, 1.4) }))); add('mouth', lamplit(new THREE.MeshStandardMaterial({ color: new THREE.Color(SKIN[n % 5]).multiplyScalar(0.42), roughness: 0.7 })), false);
-    add('trim', lamplit(new THREE.MeshStandardMaterial({ color: 0xb98a3e, roughness: 0.5, metalness: 0.35 }), move));
+    this.chairs = chairs; this.set = {}; const g = shapes(), n = parseInt(d.id.slice(0, 6), 16) || 0; this.id = d.id; this.name = d.name; this.mic = d.mic; this.book = d.book; this.walk = 0; this.loud = 0; this.at = new THREE.Vector3(d.p[0], d.p[1], d.p[2]); this.to = this.at.clone(); this.yaw = this.toYaw = d.p[3]; this.pitch = 0;
+    const o = (this.o = new THREE.Group()), sway = (this.sway = { value: 0 }), stride = (this.stride = { value: 0 }), move = (s) => { s.uniforms.sway = sway; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float sway, uTime;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat low = pow(max(0.0, 1.0 - position.y / 1.2), 1.5); transformed.z += low * (sin(sway) * 0.05 + sin(uTime * 1.1) * 0.008); transformed.x += low * sin(sway * 0.5 + position.y * 3.0) * 0.045;'); };
+    // one leg after the other, the knee folding as it comes through
+    const step = (s) => { s.uniforms.sway = sway; s.uniforms.stride = stride; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float sway, stride;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat lg = position.x < 0.0 ? -1.0 : 1.0, an = sin(sway) * 0.4 * stride * lg, up = max(0.0, 0.88 - position.y), kn = max(0.0, 0.48 - position.y), kb = max(0.0, cos(sway) * lg) * 0.75 * stride; transformed.z -= sin(an) * up; transformed.y += (1.0 - cos(an)) * up + kn * (1.0 - cos(kb)); transformed.z += kn * sin(kb);'); };
+    const wool = (n, o) => new THREE.MeshStandardMaterial({ roughness: 0.94, normalMap: weave(), normalScale: new THREE.Vector2(n, n), ...o }), add = (k, m, s = true) => { const x = new THREE.Mesh(undefined, m); x.castShadow = s; o.add(x); this.set[k] = x; };
+    add('robe', lamplit(wool(0.5, { side: THREE.DoubleSide }), move)); add('skin', lamplit(new THREE.MeshStandardMaterial({ roughness: 0.6 }))); add('eyes', new THREE.MeshStandardMaterial({ color: 0x120d0a, roughness: 0.12 })); add('scarf', lamplit(wool(1.6)));
+    add('hair', lamplit(wool(1.2, { roughness: 0.6, side: THREE.DoubleSide }))); add('mouth', lamplit(new THREE.MeshStandardMaterial({ roughness: 0.7 })), false); add('trim', lamplit(new THREE.MeshStandardMaterial({ color: 0xb98a3e, roughness: 0.5, metalness: 0.35 }), move)); add('legs', lamplit(wool(0.5, { vertexColors: true }), step));
     this.vol = new THREE.Group(); const cv = new THREE.Mesh(g.cover, M.loose2), pg = new THREE.Mesh(g.pages, M.paper); this.vol.add(cv, pg); this.vol.position.set(0, 1.06, -0.37); this.vol.rotation.x = 0.65; this.vol.visible = false; o.add(this.vol);
     this.ring = new THREE.Mesh(g.ring, new THREE.MeshBasicMaterial({ color: 0xffb75a, transparent: true, opacity: 0, depthWrite: false })); this.ring.position.y = 0.035; o.add(this.ring);
     const sh = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v = uv - 0.5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 v; void main(){ gl_FragColor = vec4(0.0, 0.0, 0.0, smoothstep(0.5, 0.1, length(v)) * 0.6); }' })); sh.position.y = 0.032; o.add(sh); this.sh = sh; this.low = this.toLow = 0;
-    this.label = tag(); o.add(this.label.s); this.scene = scene; scene.add(o); this.paint(); this.sit(d.seat ?? -1);
+    this.label = tag(); o.add(this.label.s); this.scene = scene; scene.add(o); this.paint(); this.seat = this.chairs?.[d.seat] || null; this.wear(d.look, n);
   }
+  // put something else on
+  wear(look, seed) {
+    const l = (this.look = fit(look, seed)), m = (k) => this.set[k].material.color, dye = (c, k, w, b) => m(k).set(c).lerp(new THREE.Color(0x4a3f38), w).multiplyScalar(b); this.geo = tailor(l); this.tall = [1.045, 0.985, 1][l[AT.body]]; this.hat = l[AT.hat] === 3 ? 0.17 : 0;
+    dye(shade('colour', l), 'robe', 0.2, 0.8); dye(shade('legs', l), 'legs', 0.1, 0.9); dye(l[AT.scarf] ? shade('scarf', l) : shade('colour', l), 'scarf', 0.05, 0.75); m('skin').set(shade('skin', l)); m('mouth').set(shade('skin', l)).multiply(new THREE.Color(l[AT.body] === 1 ? 0xb0524c : 0x7a4238)); m('hair').set(shade('tint', l)).multiplyScalar(0.85);
+    this.sit(this.chairs?.indexOf(this.seat) ?? -1);
+  }
+
   paint() {
     const { c, t } = this.label, g = c.getContext('2d'); g.clearRect(0, 0, 768, 320); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#000'; g.shadowBlur = 8;
     g.font = '46px "IM Fell English", Georgia, serif'; g.fillStyle = '#f3dfb4'; g.fillText(this.name, 384, 290, 660);
@@ -86,19 +97,18 @@ export class Person {
   }
   say(w) { this.words = w; this.paint(); clearTimeout(this.hush); this.hush = setTimeout(() => { this.words = ''; this.paint(); }, 3500 + w.length * 60); }
   sit(n) {
-    this.seat = this.chairs?.[n] || null; const on = !!this.seat, g = shapes();
-    for (const m of Object.values(this.set)) m.scale.y = 1;
-    for (const [k, m] of Object.entries(this.set)) { const s = on && g.sat[k]; m.geometry = s || g[k]; m.position.y = on && !s ? -DOWN : 0; }
-    this.vol.position.set(0, on ? 1.09 - DOWN : 1.06, on ? -0.4 : -0.37); this.label.s.position.y = on ? 1.9 - DOWN : 1.9;
+    this.seat = this.chairs?.[n] || null; const on = !!this.seat;
+    for (const [k, m] of Object.entries(this.set)) { const g = this.geo[k]; m.scale.y = 1; m.visible = !!g; if (!g) continue; m.geometry = (on && g.sat) || g.up; m.position.y = on && !g.sat ? -DOWN : 0; } this.o.scale.setScalar(on ? 1 : this.tall);
+    this.vol.position.set(0, on ? 1.09 - DOWN : 1.06, on ? -0.4 : -0.37); this.label.s.position.y = (on ? 1.9 - DOWN : 1.9) + this.hat;
   }
   tick(dt, eye) {
     if (this.seat) { this.to.set(this.seat.x + Math.sin(this.seat.yaw) * 0.03, 0, this.seat.z + Math.cos(this.seat.yaw) * 0.03); this.toYaw = this.seat.yaw; this.walk = 0; }
     const k = 1 - Math.exp(-dt * 10), was = this.at.clone(); if (this.at.distanceTo(this.to) > 6) this.at.copy(this.to); else this.at.lerp(this.to, k);
-    let d = this.toYaw - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw += d * k; const v = Math.hypot(this.at.x - was.x, this.at.z - was.z) / Math.max(dt, 0.001); this.pace = (this.pace || 0) + (Math.min(1, v / 2.6) - (this.pace || 0)) * Math.min(1, dt * 8); this.walk += dt * Math.min(v, 5) * 3.1; this.sway.value = this.walk;
-    this.low += (this.toLow - this.low) * Math.min(1, dt * 9); if (!this.seat) { const l = this.low * 0.22; for (const [n, m] of Object.entries(this.set)) { if (n === 'robe' || n === 'trim') m.scale.y = 1 - l; else m.position.y = -l * 1.42; } this.vol.position.y = 1.06 - l * 1.1; this.label.s.position.y = 1.9 - l * 1.42; }
+    let d = this.toYaw - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw += d * k; const v = Math.hypot(this.at.x - was.x, this.at.z - was.z) / Math.max(dt, 0.001); this.pace = (this.pace || 0) + (Math.min(1, v / 2.6) - (this.pace || 0)) * Math.min(1, dt * 8); this.walk += dt * Math.min(v, 5) * 3.1; this.sway.value = this.walk; this.stride.value = this.pace;
+    this.low += (this.toLow - this.low) * Math.min(1, dt * 9); if (!this.seat) { const l = this.low * 0.22; for (const [n, m] of Object.entries(this.set)) { if (n === 'robe' || n === 'trim' || n === 'legs') m.scale.y = 1 - l; else m.position.y = -l * 1.42; } this.vol.position.y = 1.06 - l * 1.1; this.label.s.position.y = 1.9 + this.hat - l * 1.42; }
     { const lift = Person.floor ? Math.max(0, this.at.y - Person.floor(this.at.x, this.at.z, this.at.y)) : 0; this.sh.position.y = 0.032 - lift; this.ring.position.y = 0.035 - lift; }
     this.o.position.copy(this.at); this.o.position.y += Math.abs(Math.sin(this.walk)) * 0.035 * this.pace; this.o.rotation.set(-0.05 * this.pace, this.yaw, Math.sin(this.walk) * 0.025 * this.pace, 'YXZ'); this.vol.visible = !!this.book;
     this.ring.material.opacity += (Math.min(0.9, this.loud * 14) - this.ring.material.opacity) * 0.25; this.ring.scale.setScalar(1 + Math.min(0.5, this.loud * 3)); this.label.s.visible = this.at.distanceTo(eye) < 18;
   }
-  gone() { clearTimeout(this.hush); this.scene.remove(this.o); this.label.t.dispose(); this.o.traverse((x) => { if (x.material && ![].concat(x.material).some((m) => m.name === 'keep') && x.isSprite) x.material.dispose(); }); }
+  gone() { clearTimeout(this.hush); this.scene.remove(this.o); this.label.t.dispose(); this.label.s.material.dispose(); for (const m of Object.values(this.set)) m.material.dispose(); }
 }

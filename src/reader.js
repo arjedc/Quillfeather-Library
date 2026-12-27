@@ -24,7 +24,7 @@ export class Reader {
     this.begin(title, author); const mine = (this.job = {});
     try {
       const r = await fetch('/api/book/' + id), b = await r.json(); if (this.job !== mine || !this.shown) return; if (!r.ok) return this.fail(b.error);
-      this.id = id; const s = $('#r-src'); s.hidden = false; s.href = 'https://www.gutenberg.org/ebooks/' + id; s.textContent = 'Project Gutenberg, book ' + id;
+      this.id = id; const s = $('#r-src'); s.hidden = false; if (b.by) { s.removeAttribute('href'); s.textContent = 'Given by ' + b.by; } else { s.href = 'https://www.gutenberg.org/ebooks/' + id; s.textContent = 'Project Gutenberg, book ' + id; }
       const blocks = b.text.split(/\n\s*\n+/).map((t) => t.replace(/^\n+|\s+$/g, '')).filter((t) => t.trim());
       this.parts = []; this.heads = []; let cur = [], n = 0;
       for (const t of blocks) { const h = heading(t.trim()); if (n > 14000 || (h && n > 5000)) { this.parts.push(cur); cur = []; n = 0; } if (h) this.heads.push([this.parts.length, t.trim().replace(/\s+/g, ' ')]); cur.push([h, t]); n += t.length; }
