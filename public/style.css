@@ -105,3 +105,4 @@ nav svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stro
 @media (max-width: 760px) { .long#book { width: 100vw; } #book header #r-mode { order: 3; } } @media (max-height: 520px) { .long#book { width: 100vw; } #book header #r-mode { order: 0; } }
 /* phones held upright */
 #sideways:not([hidden]) { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 30px; text-align: center; background: rgba(10, 6, 4, .94); } #sideways svg { width: 104px; fill: none; stroke: var(--gilt); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; } #sideways b { font-size: 28px; font-weight: 400; color: var(--gilt); } #sideways p { max-width: 300px; color: #d9c59b; } #sideways button { margin-top: 10px; padding: 10px 24px; border: 1px solid var(--line); }
+.picks { margin: 14px 0 2px; } .person { gap: 6px; } .person > div { flex: 1; min-width: 0; }

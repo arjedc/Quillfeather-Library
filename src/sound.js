@@ -12,7 +12,7 @@ export class Sound {
       this.buf[n] = b; if (!LOOPS[n]) return; const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = 0.2; s.loopEnd = 0.2 + LOOPS[n]; s.connect(this[n]); s.start(0, 0.2 + Math.random() * 10);
     }).catch(() => {});
     // an iPhone lets only a tap start sound, and a phone that's been asleep needs waking again
-    addEventListener('pointerdown', () => { if (c.state !== 'running') c.resume().catch(() => {}); if (this.tune?.paused && this.want) this.tune.play().catch(() => {}); });
+    addEventListener('pointerdown', () => { if (c.state !== 'running') c.resume().catch(() => {}); if (this.mode === 2 && this.tune?.paused && this.want) this.tune.play().catch(() => {}); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) c.suspend().catch(() => {}); else c.resume().catch(() => {}); });
   }
   // one long piece at a time, played as it arrives

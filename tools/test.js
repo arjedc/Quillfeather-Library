@@ -62,6 +62,10 @@ if (st1[0] === 429) console.log('      suggestion box: too many tries in ten min
   const f = path.join(import.meta.dirname, '..', 'data', 'suggestions.jsonl'); if (/localhost/.test(B) && fs.existsSync(f)) { const l = fs.readFileSync(f, 'utf8').split('\n').filter(Boolean); ok(l.some((x) => JSON.parse(x).text === mark), 'and keeps it'); const rest = l.filter((x) => !/"test \d+"/.test(x)); rest.length ? fs.writeFileSync(f, rest.join('\n') + '\n') : fs.rmSync(f); } }
 for (const n of ['hall', 'rain', 'page', 'trailer']) { const r = await fetch(B + `/sound/${n}.m4a`); ok(r.status === 200 && (await r.arrayBuffer()).byteLength > 9000, `sound: ${n}`); }
 say(c, { t: 'p', p: [1, 0.4, -60, 0, 0, 1] }); await wait(250); ok(a.got.some((m) => m.t === 'ps' && m.all.some((q) => q[0] === idOf(c) && q[2] === 0.4 && q[6] === 1)), 'jumping and crouching reach the others');
+// a voice passed along: only from a microphone that's on, only to people close by
+{ const airs = (w) => w.got.filter((m) => m.t === 'air').length; say(a, { t: 'p', p: [0, 0, 0, 0, 0] }); const e = await guest('Ear'); say(e, { t: 'p', p: [2, 0, 0, 0, 0] }); await wait(150); const to = [idOf(e), idOf(c)];
+  say(a, { t: 'air', to, d: 'AAAA' }); await wait(120); const off = airs(e); say(a, { t: 'me', mic: true }); say(a, { t: 'air', to, d: 'AAAA' }); say(a, { t: 'air', to, d: '<b>' }); say(a, { t: 'air', to: 'x', d: 'AAAA' }); await wait(150); ok(off === 0 && airs(e) === 1 && airs(c) === 0, 'a voice is passed along to people close by, and only with the microphone on'); say(a, { t: 'me', mic: false }); e.close(1000); await wait(100); }
+{ const [, r] = await get('/api/pick?ids=4507,x,345,999999999'); ok(r.map((b) => b.id).join() === '4507,345' && r[0].at, 'books can be asked for by number'); }
 // clothes
 ok(String(c.got.find((m) => m.t === 'hello').all.find((g) => g.id === idOf(a))?.look) === '0,1,2,3,1,3,1,7,2,4', 'newcomers see what you have on');
 say(a, { t: 'look', look: [1, 5, 4, 0, 0, 0, 3, 11, 0, 8] }); await wait(120); ok(c.got.some((m) => m.t === 'look' && m.id === idOf(a) && String(m.look) === '1,5,4,0,0,0,3,11,0,8'), 'changing clothes reaches the others');
